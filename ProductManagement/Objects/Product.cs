@@ -1,22 +1,11 @@
 using System.Net.Http.Headers;
+using System.Runtime.InteropServices.JavaScript;
 
 namespace ProductManagement.Objects;
 
 public class Product
 {
-    /*
-     *
-     * string Name property
-       ○ [ ] string Brand property
-       ○ [ ] string SKU property
-       ○ [ ] ProductCategory Category property
-       ○ [ ] decimal Price property
-       ○ [ ] DateTime ReleaseDate property
-       ○ [ ] string? ImageUrl property (optional)
-       ○ [ ] bool IsAvailable property (default based on stock)
-       ○ [ ] int StockQuantity
-     */
-    
+    public Guid Id;
     public string Name
     {
         get ;
@@ -28,7 +17,12 @@ public class Product
         get;
         set ;
     }
-    
+
+    public string Brand
+    {
+        get;
+        set;
+    }
 
     public ProductCategory Category
     {
@@ -46,8 +40,18 @@ public class Product
         get;
         set;
     }
-    
 
+    public DateTime CreatedAt // added as said mapping instruction :  Auto-generated CreatedAt (DateTime.UtcNow)
+    {
+        get;
+        set;
+    }
+
+    public DateTime? UpdatedAt
+    {
+        get;
+        set;
+    }
     public string? ImageUrl
     {
         get ;
@@ -60,11 +64,44 @@ public class Product
         set ;
     } = 0;
 
-
     public bool IsAvailable
     {
         get;
         set;
-    } // = StockQuantity > 0; //???
+    }
+
+    public Product(Guid id,String name, String sku,ProductCategory category, String brand, DateTime releaseDate, DateTime createdAt,DateTime? updatedAt, string? imageUrl, int? stockQuantity, bool? isAvailable)
+    {
+        this.Name = name;
+        this.Id = id;
+        this.Category = category;
+        this.SKU = sku;
+        this.Brand= brand;
+        this.ReleaseDate = releaseDate;
+        this.CreatedAt = createdAt;
+        this.ImageUrl = imageUrl;
+        if (stockQuantity!=null)
+        {
+            this.StockQuantity = stockQuantity.Value;
+        }
+
+        if (isAvailable != null)
+        {
+            this.IsAvailable = isAvailable.Value;
+        }
+        else 
+        {
+            this.IsAvailable = this.StockQuantity > 0;  // this is the default based on StockQuantity
+        }
+
+        if (UpdatedAt != null)
+        {
+            this.UpdatedAt = updatedAt.Value;
+        }
+        else
+        {
+            this.UpdatedAt = this.CreatedAt;
+        }
+    }
     
 }
