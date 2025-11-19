@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using ProductManagement.DTOS;
 using ProductManagement.Objects;
 
 namespace ProductManagement.Resolvers;

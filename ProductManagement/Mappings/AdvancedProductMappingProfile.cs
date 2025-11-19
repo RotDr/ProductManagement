@@ -1,6 +1,5 @@
 
 using AutoMapper;
-using ProductManagement.DTOS;
 using ProductManagement.Features;
 using ProductManagement.Objects;
 using ProductManagement.Resolvers;
@@ -35,22 +34,41 @@ public class AdvancedProductMappingProfile : Profile
                 src.ImageUrl,
                 src.StockQuantity,
                 src.StockQuantity>0));
-        CreateMap<Product, ProductProfileDTO>().ForMember(dest => dest.CategoryDisplayName,
-                opt => opt.MapFrom<CategoryDisplayResolver>())
-            .ForMember(dest => dest.FormattedPrice,
-                opt => opt.MapFrom<PriceFormatterResolver>())
-            .ForMember(dest => dest.AvailabilityStatus,
-                opt => opt.MapFrom<AvailabilityStatusResolver>())
-            .ForMember(dest => dest.BrandInitials,
-                opt => opt.MapFrom<BrandInitialsResolver>())
-            .ForMember(dest => dest.ProductAge,
-                opt => opt.MapFrom<ProductAgeResolver>())
-            .ForMember(dest => dest.ImageUrl,
+        CreateMap<Product, ProductProfileDTO>().ForCtorParam(nameof(ProductProfileDTO.CategoryDisplayName),
+            opt => opt.MapFrom((src, ctx) =>
+                        new CategoryDisplayResolver()
+                            .Resolve(src, null, null, ctx)))
+            .ForCtorParam(nameof(ProductProfileDTO.FormattedPrice),
+                opt => opt.MapFrom((src, ctx) =>
+                    new PriceFormatterResolver()
+                        .Resolve(src, null, null, ctx)))
+            .ForCtorParam(nameof(ProductProfileDTO.AvailabilityStatus),
+                opt => opt.MapFrom((src, ctx) =>
+                    new AvailabilityStatusResolver()
+                        .Resolve(src, null, null, ctx)))
+            .ForCtorParam(nameof(ProductProfileDTO.BrandInitials),
+                opt => opt.MapFrom((src, ctx) =>
+                    new BrandInitialsResolver()
+                        .Resolve(src, null, null, ctx)))
+            .ForCtorParam(nameof(ProductProfileDTO.ProductAge),
+                opt => opt.MapFrom((src, ctx) =>
+                    new ProductAgeResolver()
+                        .Resolve(src, null, null, ctx)))
+            .ForCtorParam(nameof(ProductProfileDTO.ImageUrl),
                 opt => opt.MapFrom(src => src.Category != ProductCategory.Home ? src.ImageUrl : null))
-            .ForMember(dest => dest.Price, opt
-                => opt.MapFrom(src => src.Category != ProductCategory.Home ? src.Price : src.Price * (0.9m)));
-
-
+            .ForCtorParam(nameof(ProductProfileDTO.Price), opt
+                => opt.MapFrom(src => src.Category != ProductCategory.Home ? src.Price : src.Price * (0.9m)))
+            .ForCtorParam(nameof(ProductProfileDTO.ReleaseDate), opt => opt.MapFrom(src => src.ReleaseDate))
+            .ForCtorParam(nameof(ProductProfileDTO.StockQuantity), opt => opt.MapFrom(src => src.StockQuantity))
+            .ForCtorParam(nameof(ProductProfileDTO.Id), opt => opt.MapFrom(src => src.Id))
+            .ForCtorParam(nameof(ProductProfileDTO.ImageUrl), opt => opt.MapFrom(src => src.ImageUrl))
+            .ForCtorParam(nameof(ProductProfileDTO.Name), opt => opt.MapFrom(src => src.Name))
+            .ForCtorParam(nameof(ProductProfileDTO.Brand), opt => opt.MapFrom(src => src.Brand))
+            .ForCtorParam(nameof(ProductProfileDTO.ReleaseDate), opt => opt.MapFrom(src => src.ReleaseDate))
+            .ForCtorParam(nameof(ProductProfileDTO.Price), opt => opt.MapFrom(src => src.Price))
+            .ForCtorParam(nameof(ProductProfileDTO.CreatedAt), opt => opt.MapFrom(src => src.CreatedAt))
+            .ForCtorParam(nameof(ProductProfileDTO.IsAvailable), opt => opt.MapFrom(src => src.IsAvailable))
+            .ForCtorParam(nameof(ProductProfileDTO.SKU), opt => opt.MapFrom(src => src.SKU));
     }
 }
 

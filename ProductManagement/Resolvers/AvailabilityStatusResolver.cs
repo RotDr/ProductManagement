@@ -1,5 +1,4 @@
 using AutoMapper;
-using ProductManagement.DTOS;
 using ProductManagement.Objects;
 
 namespace ProductManagement.Resolvers;

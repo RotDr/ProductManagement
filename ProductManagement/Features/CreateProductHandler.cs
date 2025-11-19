@@ -1,6 +1,7 @@
+using System.Diagnostics;
 using AutoMapper;
 using Microsoft.Extensions.Logging.Abstractions;
-using ProductManagement.DTOS;
+using ProductManagement.Helpers;
 using ProductManagement.Mappings;
 using ProductManagement.Objects;
 
@@ -17,18 +18,48 @@ public class CreateProductHandler(ProductManagementContext context, ILogger<Crea
     }
     public async Task<IResult> Handle(CreateProductProfileRequest request)
     {
-        logger.LogInformation("Putting in the db the product {Name} from {Brand}, category: {Category}, SKU: {SKU}", request.Name, request.Brand,request.Category,request.SKU);
+        Stopwatch stopWatchValidation = new Stopwatch();
+        Stopwatch stopWatchTotal = new Stopwatch();
+        stopWatchTotal.Start();
+        stopWatchValidation.Start();
         var validationResult = await validator.ValidateAsync(request);
+        TimeSpan validationTime;
+        TimeSpan? totalTime=null,dbTime=null;
         if (!validationResult.IsValid)
         {
-            // Let global middleware handle the validation exception and format the response
+            stopWatchValidation.Stop();
+            stopWatchTotal.Stop();
+            validationTime= stopWatchValidation.Elapsed;
+            totalTime= stopWatchTotal.Elapsed;
+            var metrics = new ProductCreationMetrics(request.Name,request.SKU,request.Category,validationTime,null,totalTime,false,validationResult.ToString());
             throw new ValidationException(validationResult.Errors);
         }
-
+        stopWatchValidation.Stop();
+        validationTime= stopWatchValidation.Elapsed;
         var mapper =CreateMapper();
         var product = mapper.Map<Product>(request);
-        var result = mapper.Map<ProductProfileDTO>(product);
-        return Results.Ok(result);
+        try
+        {
+            Stopwatch stopWatchDB = new Stopwatch();
+            stopWatchDB.Start();
+            var result = mapper.Map<ProductProfileDTO>(product);
+            stopWatchDB.Stop();
+            stopWatchTotal.Stop();
+            totalTime= stopWatchTotal.Elapsed;
+            dbTime = stopWatchDB.Elapsed;
+            return Results.Ok(result);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            stopWatchTotal.Stop();
+            totalTime= stopWatchTotal.Elapsed;
+            throw;
+        }
+        finally
+        {
+            var metrics = new ProductCreationMetrics(request.Name,request.SKU,request.Category,validationTime,dbTime,totalTime,false,validationResult.ToString());
+        }
     }
 }
 

@@ -1,5 +1,4 @@
 using System.Globalization;
-using ProductManagement.DTOS;
 using ProductManagement.Objects;
 
 namespace ProductManagement.Resolvers;

@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using ProductManagement.DTOS;
 using ProductManagement.Objects;
 
 namespace ProductManagement.Resolvers;

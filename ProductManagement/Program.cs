@@ -1,4 +1,3 @@
-using ProductManagement.DTOS;
 using ProductManagement.Mappings;
 using ProductManagement.Objects;
 using FluentValidation;
@@ -6,6 +5,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using ProductManagement.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
+using ProductManagement.Features;
+using ProductManagement.Validators;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,7 +35,6 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddAutoMapper(cfg => cfg.AddProfile<AdvancedProductMappingProfile>(), typeof(AdvancedProductMappingProfile));
-var app = builder.Build();
 if (builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddDbContext<ProductManagementContext>(options =>
@@ -43,12 +45,54 @@ else
     builder.Services.AddDbContext<ProductManagementContext>(options =>
         options.UseSqlite("Data Source=usermanagement.db"));
 }
+builder.Services.AddAutoMapper(cfg => cfg.AddProfile<AdvancedProductMappingProfile>(), typeof(AdvancedProductMappingProfile));
+builder.Services.AddScoped<CreateProductHandler>();
+
+builder.Services.AddValidatorsFromAssemblyContaining<CreateProductValidator>();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("DevCors", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
+
+var app = builder.Build();
+
+// Ensure the database is created at runtime
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<ProductManagementContext>();
+    context.Database.EnsureCreated();
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
+    app.UseSwagger();
+    app.UseSwaggerUI
+        (
+            c=>
+            {
+                c.SwaggerEndpoint("/swagger/v1/swagger.json", "User Management API V1");
+                c.RoutePrefix = string.Empty; // Set Swagger UI at app's root
+                c.DisplayRequestDuration();
+            }
+        );
+    
     app.MapOpenApi();
 }
 
+
+// Enable CORS early in the pipeline
+app.UseCors("DevCors");
+
 app.UseHttpsRedirection();
 
+app.MapPost("/products", async (CreateProductProfileRequest req, CreateProductHandler handler) =>
+    await handler.Handle(req));
 app.Run();
