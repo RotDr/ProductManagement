@@ -11,5 +11,6 @@ public enum LogEvents
     SKUValidationPerformed = 2007,
     StockValidationPerformed = 2008,
     ProductValidationCompleted = 2009,
-    DatabaseOperationFailed = 2010
+    DatabaseOperationFailed = 2010,
+    ProductCreationFailed = 2011
 }

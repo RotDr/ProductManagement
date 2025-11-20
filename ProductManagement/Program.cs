@@ -35,6 +35,7 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddAutoMapper(cfg => cfg.AddProfile<AdvancedProductMappingProfile>(), typeof(AdvancedProductMappingProfile));
+builder.Services.AddScoped<CreateProductValidator>();
 if (builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddDbContext<ProductManagementContext>(options =>
@@ -45,7 +46,6 @@ else
     builder.Services.AddDbContext<ProductManagementContext>(options =>
         options.UseSqlite("Data Source=usermanagement.db"));
 }
-builder.Services.AddAutoMapper(cfg => cfg.AddProfile<AdvancedProductMappingProfile>(), typeof(AdvancedProductMappingProfile));
 builder.Services.AddScoped<CreateProductHandler>();
 
 builder.Services.AddValidatorsFromAssemblyContaining<CreateProductValidator>();
@@ -94,5 +94,13 @@ app.UseCors("DevCors");
 app.UseHttpsRedirection();
 
 app.MapPost("/products", async (CreateProductProfileRequest req, CreateProductHandler handler) =>
-    await handler.Handle(req));
+    await handler.Handle(req))
+    .WithName("CreateProducts")
+    .WithTags("Products")
+    .WithOpenApi(op =>
+    {
+        op.Summary = "Create a new product";
+        op.Description = "Creates a new product using the supplied profile request.";
+        return op;
+    });;
 app.Run();
