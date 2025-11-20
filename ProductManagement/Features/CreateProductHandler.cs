@@ -69,7 +69,10 @@ public class CreateProductHandler(ProductManagementContext context, ILogger<Crea
                 stopWatchDB.Start();
                 var mapper = CreateMapper();
                 var product = mapper.Map<Product>(request);
+                Console.WriteLine("Product produced successfully");
                 var result = mapper.Map<ProductProfileDTO>(product);
+                context.Products.Add(product);
+                context.SaveChanges();
                 stopWatchDB.Stop();
                 dbTime = stopWatchDB.Elapsed;
                 logger.LogInformation((int)LogEvents.DatabaseOperationCompleted,

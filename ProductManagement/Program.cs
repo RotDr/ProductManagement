@@ -21,9 +21,9 @@ builder.Services.AddSwaggerGen(c =>
         "v1",
         new OpenApiInfo
         {
-            Title = "User Management API",
+            Title = "Product Management API",
             Version = "v1",
-            Description = "API for managing users.",
+            Description = "API for managing products.",
             Contact = new OpenApiContact
             {
                 Name = "API Support",
@@ -106,3 +106,5 @@ app.MapPost("/products", async (CreateProductProfileRequest req,HttpContext http
         return op;
     });;
 app.Run();
+
+public partial class Program { }

@@ -19,7 +19,7 @@ public class AdvancedProductMappingProfile : Profile
                 src.Category,
                 src.Brand,
                 src.ReleaseDate,
-                DateTime.UtcNow,
+                src.ReleaseDate,
                 null,
                 src.ImageUrl,
                 src.StockQuantity,
