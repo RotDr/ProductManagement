@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
-using System.Reflection.Metadata;
-using System.Runtime.InteropServices.JavaScript;
+
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using ProductManagement.Features;
@@ -52,7 +51,7 @@ public class CreateProductValidator :AbstractValidator<CreateProductProfileReque
           .WithMessage("Home and Garden items prices must be less than or equal to 200");
     }
 
-    protected internal bool BeValidImageUrl(string image)
+    protected internal bool BeValidImageUrl(string? image)
     {
       if (image==null || image.Length==0)
       {
@@ -79,6 +78,14 @@ public class CreateProductValidator :AbstractValidator<CreateProductProfileReque
         return false;
       }
     }
+    private async Task<bool> HaveNotExceededDailyLimit(CreateProductProfileRequest request, CancellationToken cancellationToken)
+    {
+      var today = DateTime.UtcNow.Date;
+      var productsToday = await _context.Products
+        .CountAsync(p => p.CreatedAt.Date == today, cancellationToken);
+
+      return productsToday < 500;
+    }
 
     private bool PassBusinessRules(CreateProductProfileRequest x)
     {
@@ -102,6 +109,3 @@ public class CreateProductValidator :AbstractValidator<CreateProductProfileReque
       return Regex.IsMatch(@"^[A-Za-z0-9-]+$",sku);
     }
 }
-/*
-- [ ] Rule 1: Daily product addition limit check (max 500 per day) //?????
-*/
