@@ -21,9 +21,9 @@ public class CreateProductValidator :AbstractValidator<CreateProductProfileReque
         _context = context;
         _logger = logger;
         RuleFor(x => x.StockQuantity).NotNull().Must(x => x >= 0 && x<100000).WithMessage("StockQuantity must non negative and less than 100000.");
-        RuleFor(x => x.SKU).NotNull().NotEmpty().WithMessage("SKU must not be empty")
-          .MinimumLength(5).MaximumLength(20).Matches(@"^[A-Za-z0-9-]+$")
-          .WithMessage("SKU must be at least 5 characters long, at most 20  characters long and only have alphanumeric characters with hyphens,.");
+      //  RuleFor(x => x.SKU).NotNull().NotEmpty().WithMessage("SKU must not be empty") useless with Attribute
+      //    .MinimumLength(5).MaximumLength(20).Matches(@"^[A-Za-z0-9-]+$")
+      //    .WithMessage("SKU must be at least 5 characters long, at most 20  characters long and only have alphanumeric characters with hyphens,.");
         RuleFor(x => x.SKU).MustAsync(async (sku, ct) => !await context.Products.AnyAsync(x => x.SKU == sku, ct));
         RuleFor(x => x.Name).NotNull().NotEmpty().WithMessage("Product Name must not be empty.")
           .MinimumLength(1).MaximumLength(200).WithMessage("Product Name must have between 1 and 200 characters.")
@@ -31,8 +31,8 @@ public class CreateProductValidator :AbstractValidator<CreateProductProfileReque
         RuleFor(x=>x).MustAsync(async (x, ct) => !await context.Products.AnyAsync(y => y.Name == x.Name && x.Brand==y.Brand, ct))
           .WithMessage("Product Name must be unique within a brand.");
         RuleFor(x => x.Category).NotNull()
-          .Must(x => Enum.IsDefined(typeof(ProductCategory), x)).WithMessage("Category must be valid.");
-        RuleFor(x => x.Price).NotNull().Must(x => (x > 0 && x<10000) ).WithMessage("Price must be positive.");
+          .WithMessage("Category must not be null.");
+        //RuleFor(x => x.Price).NotNull().Must(x => (x > 0 && x<10000) ).WithMessage("Price must be positive.");
         RuleFor(x => x.Brand).NotNull().NotEmpty().WithMessage("Product Brand must not be empty.")
           .MinimumLength(2).MaximumLength(100).WithMessage("Product Brand must have between 2 and 100 characters.")
           .Matches(@"^[A-Za-z0-9 .'-]+$")
