@@ -7,6 +7,7 @@ using ProductManagement.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using ProductManagement.Features;
+using ProductManagement.Middlewares;
 using ProductManagement.Validators;
 
 
@@ -34,6 +35,7 @@ builder.Services.AddSwaggerGen(c =>
 });
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddMemoryCache();
 builder.Services.AddAutoMapper(cfg => cfg.AddProfile<AdvancedProductMappingProfile>(), typeof(AdvancedProductMappingProfile));
 builder.Services.AddScoped<CreateProductValidator>();
 if (builder.Environment.IsEnvironment("Testing"))
@@ -62,7 +64,7 @@ builder.Services.AddCors(options =>
 
 
 var app = builder.Build();
-
+app.UseMiddleware<CorrelationMiddleware>();
 // Ensure the database is created at runtime
 using (var scope = app.Services.CreateScope())
 {
@@ -93,8 +95,8 @@ app.UseCors("DevCors");
 
 app.UseHttpsRedirection();
 
-app.MapPost("/products", async (CreateProductProfileRequest req, CreateProductHandler handler) =>
-    await handler.Handle(req))
+app.MapPost("/products", async (CreateProductProfileRequest req,HttpContext httpContext ,CreateProductHandler handler) =>
+    await handler.Handle(httpContext,req))
     .WithName("CreateProducts")
     .WithTags("Products")
     .WithOpenApi(op =>

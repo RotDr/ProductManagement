@@ -5,16 +5,6 @@ using ProductManagement.Objects;
 using ProductManagement.Resolvers;
 
 namespace ProductManagement.Mappings;
-/*
-
-    ● [ ] Map Product to ProductProfileDto using custom resolvers:
-    ○ [ ] CategoryDisplayResolver for category display names done 
-    ○ [ ] PriceFormatterResolver for currency formatting done
-    ○ [ ] ProductAgeResolver for human-readable product age done
-    ○ [ ] BrandInitialsResolver for brand initials done
-    ○ [ ] AvailabilityStatusResolver for stock status done 
-  *
-  */
 public class AdvancedProductMappingProfile : Profile
 {
     public AdvancedProductMappingProfile()
@@ -34,6 +24,7 @@ public class AdvancedProductMappingProfile : Profile
                 src.ImageUrl,
                 src.StockQuantity,
                 src.StockQuantity>0));
+        
         CreateMap<Product, ProductProfileDTO>().ForCtorParam(nameof(ProductProfileDTO.CategoryDisplayName),
             opt => opt.MapFrom((src, ctx) =>
                         new CategoryDisplayResolver()
@@ -61,11 +52,8 @@ public class AdvancedProductMappingProfile : Profile
             .ForCtorParam(nameof(ProductProfileDTO.ReleaseDate), opt => opt.MapFrom(src => src.ReleaseDate))
             .ForCtorParam(nameof(ProductProfileDTO.StockQuantity), opt => opt.MapFrom(src => src.StockQuantity))
             .ForCtorParam(nameof(ProductProfileDTO.Id), opt => opt.MapFrom(src => src.Id))
-            .ForCtorParam(nameof(ProductProfileDTO.ImageUrl), opt => opt.MapFrom(src => src.ImageUrl))
             .ForCtorParam(nameof(ProductProfileDTO.Name), opt => opt.MapFrom(src => src.Name))
             .ForCtorParam(nameof(ProductProfileDTO.Brand), opt => opt.MapFrom(src => src.Brand))
-            .ForCtorParam(nameof(ProductProfileDTO.ReleaseDate), opt => opt.MapFrom(src => src.ReleaseDate))
-            .ForCtorParam(nameof(ProductProfileDTO.Price), opt => opt.MapFrom(src => src.Price))
             .ForCtorParam(nameof(ProductProfileDTO.CreatedAt), opt => opt.MapFrom(src => src.CreatedAt))
             .ForCtorParam(nameof(ProductProfileDTO.IsAvailable), opt => opt.MapFrom(src => src.IsAvailable))
             .ForCtorParam(nameof(ProductProfileDTO.SKU), opt => opt.MapFrom(src => src.SKU));

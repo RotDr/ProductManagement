@@ -4,6 +4,8 @@ public class CorrelationMiddleware
 {
     private readonly RequestDelegate next;
     private readonly ILogger<CorrelationMiddleware> logger;
+    public const string CorrelationIdHeaderName = "CorrelationID";
+
     public CorrelationMiddleware(RequestDelegate next, ILogger<CorrelationMiddleware> logger)
     {
         this.next = next;
@@ -12,106 +14,24 @@ public class CorrelationMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
-        try
+        var correlationId =!context.Response.Headers.ContainsKey(CorrelationIdHeaderName)
+            ? Guid.NewGuid().ToString("N").Substring(0, 8):
+            context.Request.Headers[CorrelationIdHeaderName].ToString();
+        // Add the correlation ID to the response headers.
+        // This allows the client to see the ID for its request.
+        context.Response.OnStarting(() =>
+            {
+                if (!context.Response.Headers.ContainsKey(CorrelationIdHeaderName))
+                {
+                    context.Response.Headers.Append(CorrelationIdHeaderName, correlationId);
+                }
+
+                return Task.CompletedTask;
+            });
+        using (logger.BeginScope("{@CorrelationId}", correlationId))
         {
+            // Pass control to the next middleware in the pipeline.
             await next(context);
         }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "An unhandled exception occurred. TraceId: {TraceId}", context.TraceIdentifier);
-            await HandleExceptionAsync(context, ex);
-        }
-    }
-    private async Task HandleExceptionAsync(HttpContext context, Exception exception)
-        {
-            context.Response.ContentType = "application/json";
-
-           // ErrorResponse errorResponse;
-            int statusCode;
-            if (exception is FluentValidation.ValidationException fvEx)
-            {
-                var details = fvEx.Errors.Select(e => e.ErrorMessage).ToList();
-             //   errorResponse = new ErrorResponse("VALIDATION_ERROR", "Validation failed", details)
-              //  {
-            //        TraceId = context.TraceIdentifier
-            //    };
-                statusCode = StatusCodes.Status400BadRequest;
-            }
-        }
-}
-
-/*
-public class GlobalExceptionMiddleware
-{
-    
-    public async Task InvokeAsync(HttpContext context)
-    {
-        try
-        {
-            await next(context);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "An unhandled exception occurred. TraceId: {TraceId}", context.TraceIdentifier);
-            await HandleExceptionAsync(context, ex);
-        }
-    }
-
-    private async Task HandleExceptionAsync(HttpContext context, Exception exception)
-    {
-        context.Response.ContentType = "application/json";
-
-        ErrorResponse errorResponse;
-        int statusCode;
-
-        // Handle FluentValidation exceptions (thrown by validators)
-        if (exception is FluentValidation.ValidationException fvEx)
-        {
-            var details = fvEx.Errors.Select(e => e.ErrorMessage).ToList();
-            errorResponse = new ErrorResponse("VALIDATION_ERROR", "Validation failed", details)
-            {
-                TraceId = context.TraceIdentifier
-            };
-            statusCode = StatusCodes.Status400BadRequest;
-        }
-        else if (exception is UserManagement.Exceptions.ValidationException customValEx)
-        {
-            errorResponse = new ErrorResponse(customValEx.ErrorCode, customValEx.Message, customValEx.Errors)
-            {
-                TraceId = context.TraceIdentifier
-            };
-            statusCode = customValEx.StatusCode;
-        }
-        else if (exception is DbUpdateException dbEx)
-        {
-            // Database update errors - return 409 Conflict with limited details
-            var details = new List<string> { dbEx.InnerException?.Message ?? dbEx.Message };
-            errorResponse = new ErrorResponse("DB_UPDATE_ERROR", "A database update error occurred", details)
-            {
-                TraceId = context.TraceIdentifier
-            };
-            statusCode = StatusCodes.Status409Conflict;
-        }
-        else if (exception is BaseException baseEx)
-        {
-            errorResponse = new ErrorResponse(baseEx.ErrorCode, baseEx.Message)
-            {
-                TraceId = context.TraceIdentifier
-            };
-            statusCode = baseEx.StatusCode;
-        }
-        else
-        {
-            errorResponse = new ErrorResponse("INTERNAL_SERVER_ERROR", "An unexpected error occurred")
-            {
-                TraceId = context.TraceIdentifier
-            };
-            statusCode = (int)HttpStatusCode.InternalServerError;
-        }
-
-        context.Response.StatusCode = statusCode;
-        var response = JsonSerializer.Serialize(errorResponse, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
-        await context.Response.WriteAsync(response);
     }
 }
-*/

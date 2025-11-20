@@ -15,16 +15,13 @@ public class BrandInitialsResolver:IValueResolver<Product, ProductProfileDTO, st
         var brandWords = brand.Split(" ");
         if (brandWords.Length > 1)
         {
-            for (int i=0;i<brandWords.Length;i++)
-            {
-                result += brandWords[i][0];
-                result += brandWords[i][brandWords[i].Length - 1];
-            }
+            result+=brandWords[0][0];
+            result +=brandWords.Last()[0];
         }
         else
         {
             result=$"{brand[0]}";
         }
-        return result;
+        return result.ToUpper();
     }
 }

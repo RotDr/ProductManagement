@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using AutoMapper;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using ProductManagement.Helpers;
 using ProductManagement.Mappings;
@@ -8,7 +9,7 @@ using ProductManagement.Objects;
 namespace ProductManagement.Features;
 using FluentValidation;
 using ProductManagement.Persistence;
-public class CreateProductHandler(ProductManagementContext context, ILogger<CreateProductHandler> logger, IValidator<CreateProductProfileRequest> validator)
+public class CreateProductHandler(ProductManagementContext context, ILogger<CreateProductHandler> logger, IValidator<CreateProductProfileRequest> validator,IMemoryCache cache)
 {
     private static IMapper CreateMapper()
     {
@@ -17,7 +18,7 @@ public class CreateProductHandler(ProductManagementContext context, ILogger<Crea
         return cfg.CreateMapper();
     }
 
-    public async Task<IResult> Handle(CreateProductProfileRequest request)
+    public async Task<IResult> Handle(HttpContext httpContext,CreateProductProfileRequest request)
     {
         Stopwatch stopWatchValidation = new Stopwatch();
         Stopwatch stopWatchTotal = new Stopwatch();
@@ -28,13 +29,14 @@ public class CreateProductHandler(ProductManagementContext context, ILogger<Crea
         TimeSpan? dbTime = null;
         String? errorMessage = null;
         bool isValid = true;
-        string operationId = Guid.NewGuid().ToString("N").Substring(0, 8);
+        string operationId=httpContext.Request.Headers["CorrelationID"].FirstOrDefault() 
+                                                    ?? Guid.NewGuid().ToString("N").Substring(0,8);
         using (logger.BeginScope("OperationId={OperationId}", operationId))
         {
             try
             {
                 logger.LogInformation((int)LogEvents.ProductCreationStarted,
-                    $"Creating new product {request.Name} with the sku {request.SKU} and category {ProductCategoryToString.toString(request.Category)}");
+                    $"Creating new product {request.Name} with the sku {request.SKU}, brand {request.Brand} and category {ProductCategoryToString.toString(request.Category)}");
                 var validationResult = await validator.ValidateAsync(request);
                 logger.LogInformation((int)LogEvents.ProductValidationCompleted, "Validation has been performed");
                 if (!validationResult.IsValid)
@@ -72,10 +74,14 @@ public class CreateProductHandler(ProductManagementContext context, ILogger<Crea
                 dbTime = stopWatchDB.Elapsed;
                 logger.LogInformation((int)LogEvents.DatabaseOperationCompleted,
                     $"{{code}} Database operation (Adding product {request.Name} with the sku {request.SKU}) successful!");
+                updateCache(result);
                 return Results.Ok(result);
             }
             catch (Exception e)
             {
+                logger.LogWarning((int)LogEvents.ProductValidationFailed,
+                    "Product validation failed for {Name}, {SKU}, {Category}: {Errors}", 
+                    request.Name, request.SKU, request.Category, errorMessage);
                 if (isValid)
                 {
                     logger.LogError((int)LogEvents.DatabaseOperationFailed, "Database operation failed: {Message} ", e);
@@ -95,8 +101,17 @@ public class CreateProductHandler(ProductManagementContext context, ILogger<Crea
             }
         }
     }
-}
 
-/*
-    TODO : cache, correlationMiddleWare
-*/
+    private void updateCache(ProductProfileDTO result)
+    {
+        var cacheKey = "all_products";
+        var cachedList = cache.GetOrCreate(cacheKey, entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
+            return new List<ProductProfileDTO>();
+        });
+        cachedList.Add(result);
+        cache.Set(cacheKey, cachedList, TimeSpan.FromMinutes(10));
+        logger.LogInformation((int)LogEvents.CacheOperationPerformed,"Cache updated for key {cacheKey}", cacheKey);
+    }
+}

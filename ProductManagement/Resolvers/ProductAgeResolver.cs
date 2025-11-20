@@ -18,14 +18,13 @@ public class ProductAgeResolver:IValueResolver<Product, ProductProfileDTO, strin
 
         if (days < 365)
         {
-            return $"{days/30} months old"; 
+            return $"{(int)days/30} months old"; 
         }
 
         if (days < 1825)
         {
-            return $"{days/365} months old"; 
+            return $"{(int)days/365} years old"; 
         }
-
-        return "Classic";
+        return ((int)days ==1825) ? "Classic":"Oldie";
     }
 }
